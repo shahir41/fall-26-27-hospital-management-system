@@ -514,3 +514,261 @@ input[type="checkbox"] {
 }
 
 /*24-57459-2 end*/
+
+.message.success {
+  background-color: #E8F5E9;
+  border-color: #2E7D32;
+  color: #1B5E20;
+}
+
+.message.error {
+  background-color: #FFEBEE;
+  border-color: #C62828;
+  color: #B71C1C;
+}
+
+.message.info {
+  background-color: #E3F2FD;
+  border-color: #1565C0;
+  color: #0D47A1;
+}
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.overlay.show {
+  display: flex;
+}
+
+.dialog {
+  background-color: white;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 440px;
+  width: 100%;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.dialog h2 {
+  margin-bottom: 8px;
+  font-size: 1.3rem;
+}
+
+.dialog p {
+  margin-bottom: 18px;
+  color: #44554B;
+}
+
+.dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #66756C;
+  cursor: pointer;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background-color: white;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-left: 6px solid #1B5E20;
+  transition: transform 0.3s;
+}
+
+.stat-card:hover {
+  transform: scale(1.03);
+}
+
+.stat-card .stat-number {
+  font-size: 1.9rem;
+  font-weight: bold;
+  color: #143625;
+}
+
+.stat-card .stat-label {
+  color: #556B5E;
+  font-size: 0.9rem;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.bar-label {
+  width: 130px;
+  font-size: 0.9rem;
+}
+
+.bar-track {
+  flex: 1;
+  background-color: #E4EFE8;
+  border-radius: 6px;
+  height: 22px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0;
+  background-color: #2E7D32;
+  border-radius: 6px;
+  transition: width 0.5s;
+}
+
+.bar-value {
+  width: 48px;
+  text-align: right;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.notice-board {
+  max-height: 440px;
+  overflow-y: auto;
+  border: 1px solid #C5D6CA;
+  border-radius: 8px;
+  padding: 12px;
+  background-color: #F6FBF7;
+}
+
+.log-item {
+  background-color: white;
+  border-left: 5px solid #1B5E20;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.log-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.log-time {
+  font-size: 0.82rem;
+  color: #66756C;
+}
+
+.log {
+  margin-left: 20px;
+  font-size: 0.92rem;
+  color: #3B4D42;
+}
+
+.log li {
+  padding: 4px 0;
+}
+
+.hero {
+  background-color: #143625;
+  color: white;
+  text-align: center;
+  padding: 64px 20px;
+}
+
+.hero h1 {
+  color: white;
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+}
+
+.hero p {
+  font-size: 1.12rem;
+  color: #CFE3D5;
+  max-width: 650px;
+  margin: 0 auto 20px auto;
+}
+
+.section-heading {
+  text-align: center;
+  margin: 10px 0 24px 0;
+}
+
+.section-heading p {
+  color: #556B5E;
+  font-size: 1rem;
+  margin-top: 6px;
+}
+
+.home-section {
+  padding: 36px 0 10px 0;
+}
+
+.feature-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.feature {
+  text-align: center;
+  padding: 18px;
+}
+
+.feature .feature-icon {
+  display: inline-block;
+  width: 52px;
+  height: 52px;
+  line-height: 52px;
+  border-radius: 50%;
+  background-color: #E8F5E9;
+  color: #1B5E20;
+  font-size: 1.3rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.role-card {
+  background-color: white;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-top: 6px solid #1B5E20;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.role-card:hover {
+  transform: scale(1.03);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+/*24-57458-2 end*/
