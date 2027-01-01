@@ -772,3 +772,199 @@ input[type="checkbox"] {
 }
 
 /*24-57458-2 end*/
+
+.role-card.admin { border-top-color: #C62828; }
+.role-card.doctor { border-top-color: #1565C0; }
+.role-card.receptionist { border-top-color: #EF6C00; }
+.role-card.patient { border-top-color: #2E7D32; }
+
+.role-card h3 {
+  margin: 8px 0;
+}
+
+.role-card ul {
+  margin: 10px 0 0 20px;
+  font-size: 0.92rem;
+}
+
+.role-card .btn {
+  margin-top: 14px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.step {
+  background-color: white;
+  border-radius: 12px;
+  padding: 34px 20px 20px 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  position: relative;
+}
+
+.step-number {
+  position: absolute;
+  top: -16px;
+  left: 20px;
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  text-align: center;
+  border-radius: 50%;
+  background-color: #1B5E20;
+  color: white;
+  font-weight: bold;
+}
+
+.cta-band {
+  background-color: #1B5E20;
+  color: white;
+  border-radius: 12px;
+  padding: 30px 20px;
+  text-align: center;
+  margin-top: 24px;
+}
+
+.cta-band h2 {
+  color: white;
+  margin-bottom: 8px;
+}
+
+.cta-band .btn {
+  margin: 6px;
+}
+
+.contact-table {
+  margin: 10px 0;
+  border-collapse: collapse;
+}
+
+.contact-table td {
+  padding: 5px 10px 5px 0;
+  vertical-align: top;
+}
+
+.contact-table td:first-child {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.auth-box {
+  max-width: 520px;
+  margin: 30px auto;
+}
+
+.auth-switch {
+  text-align: center;
+  margin-top: 16px;
+}
+
+.demo-accounts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 8px;
+}
+
+.demo-accounts td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #E4EFE8;
+}
+
+.register-box {
+  max-width: 750px;
+  margin: 24px auto;
+}
+
+.form-body,
+.type-fields {
+  display: none;
+}
+
+.form-body.show-block,
+.type-fields.show-block {
+  display: block;
+}
+
+.register-box .form-group {
+  margin-bottom: 16px;
+}
+
+.register-box .form-group > label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.register-box h3 {
+  margin: 22px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #E4EFE8;
+}
+
+.register-box input[type="checkbox"] {
+  width: auto;
+}
+
+.register-box .terms-label {
+  display: inline;
+  font-weight: normal;
+}
+
+.register-box button[type="submit"] {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.error-box {
+  max-width: 540px;
+  margin: 50px auto;
+  text-align: center;
+}
+
+.error-code {
+  font-size: 3rem;
+  font-weight: bold;
+  color: #C62828;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding: 12px 14px;
+  }
+
+  .hero {
+    padding: 44px 16px;
+  }
+
+  .hero h1 {
+    font-size: 1.9rem;
+  }
+
+  .form-table td {
+    display: block;
+    width: 100%;
+    padding: 4px 0;
+  }
+
+  .form-table td:first-child {
+    width: 100%;
+    padding-top: 10px;
+  }
+
+  .col,
+  .col-wide {
+    min-width: 100%;
+  }
+
+  .bar-label {
+    width: 100px;
+    font-size: 0.84rem;
+  }
+}
+
+/*24-57449-2 end*/
