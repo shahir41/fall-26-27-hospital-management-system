@@ -1,26 +1,7 @@
-<!DOCTYPE html>
-<html lang="en-US">
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description"
-    content="CareNest Hospital: Find specialist doctors, book appointments, and manage your healthcare online.">
-  <title>Home | CareNest Hospital</title>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-
-<body>
-  <header class="header">
-    <a href="index.html" class="logo">CareNest<span>Hospital</span></a>
-    <div class="user-info">
-      <a href="login.html" class="btn btn-small btn-light">Login</a>
-      <a href="register.html" class="btn btn-small">Register</a>
-    </div>
-  </header>
+<?php require __DIR__ . "/../layouts/header.php"; ?>
 
   <nav class="topnav">
-    <a href="index.html" class="active">Home</a>
+    <a href="index.php" class="active">Home</a>
     <a href="#about">About Us</a>
     <a href="#doctors">Doctors</a>
     <a href="#services">Services</a>
@@ -37,18 +18,17 @@
 
     <div class="feature-strip">
       <div class="feature">
-        <span class="feature-icon">🎯</span>
+        <span class="feature-icon">M</span>
         <h3>Our Mission</h3>
-        <p>To provide accessible, specialist-led consultation and follow-up care with clear communication and fair
-          pricing.</p>
+        <p>To provide accessible, specialist-led consultation and follow-up care with clear communication and fair pricing.</p>
       </div>
       <div class="feature">
-        <span class="feature-icon">👁</span>
+        <span class="feature-icon">V</span>
         <h3>Our Vision</h3>
         <p>A fully connected hospital where every patient can manage appointments, reports and prescriptions online.</p>
       </div>
       <div class="feature">
-        <span class="feature-icon">🤝</span>
+        <span class="feature-icon">+</span>
         <h3>Our Values</h3>
         <p>Compassion, honesty, privacy of patient information and continuous improvement through patient feedback.</p>
       </div>
@@ -65,7 +45,16 @@
         <p>Find experienced doctors from different medical departments.</p>
       </div>
       <div class="card">
-        <p class="result-count" id="catalogCount"></p>
+        <div class="search-bar">
+          <input type="text" id="homeDoctorSearch" placeholder="Search doctors by name, specialization or department...">
+          <select id="homeSpecialtyFilter">
+            <option value="All">All Specializations</option>
+            <?php foreach (SPECIALIZATIONS as $sp): ?>
+              <option value="<?= htmlspecialchars($sp) ?>"><?= htmlspecialchars($sp) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <p class="result-count" id="catalogCount"><?= plural(count($doctors), "doctor") ?> found</p>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
@@ -78,11 +67,26 @@
                 <th>Availability</th>
               </tr>
             </thead>
-            <tbody id="catalogBody"></tbody>
+            <tbody id="catalogBody">
+              <?php if (count($doctors) === 0): ?>
+                <tr><td colspan="6" class="empty-row">No doctors available.</td></tr>
+              <?php else: ?>
+                <?php foreach ($doctors as $doc): ?>
+                  <tr>
+                    <td><strong><?= htmlspecialchars($doc["name"]) ?></strong></td>
+                    <td><?= htmlspecialchars($doc["specialization"] ?? "General Medicine") ?></td>
+                    <td><?= htmlspecialchars($doc["department"] ?? ($doc["specialization"] ?? "General Medicine")) ?></td>
+                    <td><?= $doc["experience_years"] !== null ? ((int) $doc["experience_years"] . " Years") : "N/A" ?></td>
+                    <td><?= htmlspecialchars($doc["available_days"] ?? "Sun, Tue, Thu") ?></td>
+                    <td><span class="badge green">Available</span></td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
+            </tbody>
           </table>
         </div>
-        <p class="hint">Want to book an appointment? <a href="register.html">create a patient account</a> or
-          <a href="login.html">log in</a>.
+        <p class="hint">Want to book an appointment? <a href="index.php?action=register&amp;role=Patient">Create a patient account</a> or
+          <a href="index.php?action=login">log in</a>.
         </p>
       </div>
     </section>
@@ -98,12 +102,12 @@
           <span class="badge admin">Admin</span>
           <h3>Administrators</h3>
           <ul>
-            <li>>Manage doctors, receptionists and patients</li>
-            <li>Analyze patient reviews and reports</li>
+            <li>Manage doctors, receptionists and patients</li>
+            <li>Analyze hospital statistics, reviews and activity logs</li>
             <li>Arrange doctor meetings</li>
             <li>Manage ambulance bookings</li>
           </ul>
-          <a href="login.html" class="btn btn-success">Admin Login</a>
+          <a href="index.php?action=login" class="btn btn-success">Admin Login</a>
         </div>
 
         <div class="role-card doctor">
@@ -111,13 +115,11 @@
           <h3>Doctors</h3>
           <ul>
             <li>View assigned patients</li>
-            <li>Manage appointments</li>
+            <li>Manage and reschedule appointments</li>
             <li>Provide digital prescriptions</li>
-            <li>Access patient medical history</li>
-            <li>Download patient reports</li>
+            <li>Access and print patient medical history</li>
           </ul>
-          <br>
-          <a href="login.html" class="btn btn-success">Doctor Login</a>
+          <a href="index.php?action=login" class="btn btn-success">Doctor Login</a>
         </div>
 
         <div class="role-card receptionist">
@@ -126,23 +128,22 @@
           <ul>
             <li>Manage patient appointments</li>
             <li>Monitor patient queues</li>
-            <li>Handle patient billing</li>
+            <li>Handle patient billing and printable invoices</li>
             <li>Notify patients about rescheduling</li>
-            <li>Manage patient records</li>
           </ul>
-          <a href="login.html" class="btn btn-success">Receptionist Login</a>
+          <a href="index.php?action=login" class="btn btn-success">Receptionist Login</a>
         </div>
 
         <div class="role-card patient">
           <span class="badge patient">Patient</span>
           <h3>Patients</h3>
           <ul>
-            <li>Register and manage profiles</li>
-            <li>Book doctor appointments and make online payments</li>
-            <li>View prescriptions and medical history</li>
-            <li>Submit doctor reviews</li>
+            <li>Register and manage profiles &amp; medical history</li>
+            <li>Book doctor appointments and pay bills online</li>
+            <li>Print prescriptions &amp; submit doctor reviews</li>
+            <li>Request emergency ambulances</li>
           </ul>
-          <a href="register.html" class="btn">Register as Patient</a>
+          <a href="index.php?action=register&amp;role=Patient" class="btn">Register as Patient</a>
         </div>
       </div>
     </section>
@@ -155,19 +156,18 @@
       <div class="steps">
         <div class="step">
           <span class="step-number">1</span>
-          <h3>>Create an Account</h3>
-          <p>Open <a href="register.html">Register</a>, Register as a patient by providing your personal information and
-            creating your account.</p>
+          <h3>Create an Account</h3>
+          <p>Open <a href="index.php?action=register">Register</a> and create your account by providing your personal information.</p>
         </div>
         <div class="step">
           <span class="step-number">2</span>
           <h3>Book an Appointment</h3>
-          <p> Browse specialist doctors, select your preferred doctor and schedule an appointment.</p>
+          <p>Browse specialist doctors, select your preferred doctor and schedule an appointment.</p>
         </div>
         <div class="step">
           <span class="step-number">3</span>
           <h3>Receive Medical Care</h3>
-          <p>Visit the hospital, consult your doctor, receive prescriptions and manage your medical records online.</p>
+          <p>Visit the hospital, consult your doctor, receive printable prescriptions and manage your records online.</p>
         </div>
       </div>
     </section>
@@ -175,7 +175,7 @@
     <div class="row">
       <section id="hours" class="col home-section">
         <div class="card">
-          <h3>Opening hours</h3>
+          <h3>Opening Hours</h3>
           <table class="data-table">
             <thead>
               <tr>
@@ -184,52 +184,27 @@
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>Sunday - Thursday</td>
-                <td>8:00 AM - 10:00 PM</td>
-              </tr>
-              <tr>
-                <td>Friday</td>
-                <td>3:00 PM - 10:00 PM</td>
-              </tr>
-              <tr>
-                <td>Saturday</td>
-                <td>10:00 AM - 10:00 PM</td>
-              </tr>
-              <tr>
-                <td>Emergency Department</td>
-                <td>24 Hours</td>
-              </tr>
+              <tr><td>Sunday - Thursday</td><td>8:00 AM - 10:00 PM</td></tr>
+              <tr><td>Friday</td><td>3:00 PM - 10:00 PM</td></tr>
+              <tr><td>Saturday</td><td>10:00 AM - 10:00 PM</td></tr>
+              <tr><td>Emergency Department</td><td>24 Hours</td></tr>
             </tbody>
           </table>
-          <p class="hint">The Hospital may close early on public holidays.</p>
+          <p class="hint">The hospital may close early on public holidays.</p>
         </div>
       </section>
 
       <section id="contact" class="col home-section">
         <div class="card">
           <h3>Contact Us</h3>
-          <p><strong>CareNest Hospital</strong><br>
-            CNH</p>
+          <p><strong>CareNest Hospital</strong><br>CNH</p>
           <table class="contact-table">
-            <tr>
-              <td>Address:</td>
-              <td>408/1 (Old KA 66/1), Kuratoli, Kuril, Khilkhet, Dhaka 1229, Bangladesh</td>
-            </tr>
-            <tr>
-              <td>Phone:</td>
-              <td>+88 02 841 4046-9</td>
-            </tr>
-            <tr>
-              <td>Email:</td>
-              <td><a href="mailto:info@cnhmedical.com">info@cnhmedical.com</a></td>
-            </tr>
-            <tr>
-              <td>Website:</td>
-              <td><a href="https://www.cnhmedical.com" target="_blank">www.cnhmedical.com</a></td>
-            </tr>
+            <tr><td>Address:</td><td>408/1 (Old KA 66/1), Kuratoli, Kuril, Khilkhet, Dhaka 1229, Bangladesh</td></tr>
+            <tr><td>Phone:</td><td>+88 02 841 4046-9</td></tr>
+            <tr><td>Email:</td><td><a href="mailto:info@cnhmedical.com">info@cnhmedical.com</a></td></tr>
+            <tr><td>Website:</td><td><a href="https://www.cnhmedical.com" target="_blank" rel="noopener noreferrer">www.cnhmedical.com</a></td></tr>
           </table>
-          <p class="hint">Need help with your health condition? Visit ours hospital's front desk.</p>
+          <p class="hint">Need help with your health condition? Visit our hospital's front desk.</p>
         </div>
       </section>
     </div>
@@ -238,19 +213,11 @@
       <div class="cta-band">
         <h2>Take the First Step Towards Better Health</h2>
         <p>Register today and book an appointment with our specialist doctors.</p>
-        <a href="register.html" class="btn btn-light">Create an account</a>
-        <a href="login.html" class="btn btn-success">I already have one</a>
+        <a href="index.php?action=register" class="btn btn-light">Create an account</a>
+        <a href="index.php?action=login" class="btn btn-success">I already have one</a>
       </div>
     </section>
 
   </main>
 
-  <footer class="footer">
-    &copy; 2026 CareNest Hospital
-  </footer>
-</body>
-<script src="js/data.js"></script>
-<script src="js/common.js"></script>
-<script src="js/home.js"></script>
-
-</html>
+<?php require __DIR__ . "/../layouts/footer.php"; ?>
