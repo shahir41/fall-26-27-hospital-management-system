@@ -247,4 +247,270 @@ legend {
   padding-top: 12px;
 }
 
-/*24-57487-2*/
+/*24-57487-2 end*/
+
+label {
+  font-weight: 600;
+  color: #3B4D42;
+}
+
+.option-label {
+  font-weight: normal;
+  margin-right: 12px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input[type="tel"],
+select,
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #B8CCC0;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background-color: white;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #2E7D32;
+  border-color: #2E7D32;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  margin-right: 4px;
+  accent-color: #1B5E20;
+}
+
+.input-error {
+  border-color: #C62828 !important;
+}
+
+.error {
+  display: block;
+  color: #C62828;
+  font-size: 0.85rem;
+  min-height: 1em;
+}
+
+.status-ok {
+  display: block;
+  color: #2E7D32;
+  font-size: 0.85rem;
+}
+
+.btn {
+  display: inline-block;
+  background-color: #1B5E20;
+  color: white;
+  border: none;
+  padding: 9px 20px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.3s;
+}
+
+.btn:hover {
+  background-color: #2E7D32;
+  color: white;
+}
+
+.btn:focus {
+  outline: 3px solid #EF6C00;
+}
+
+.btn:disabled {
+  background-color: #BBBBBB;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background-color: #6C757D;
+}
+
+.btn-secondary:hover {
+  background-color: #868E96;
+}
+
+.btn-success {
+  background-color: #2E7D32;
+}
+
+.btn-success:hover {
+  background-color: #43A047;
+}
+
+.btn-danger {
+  background-color: #C62828;
+}
+
+.btn-danger:hover {
+  background-color: #E53935;
+}
+
+.btn-light {
+  background-color: white;
+  color: #143625;
+}
+
+.btn-light:hover {
+  background-color: #E8F5E9;
+  color: #143625;
+}
+
+.btn-small {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.btn-block {
+  width: 100%;
+  padding: 11px;
+  font-size: 1rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table th {
+  background-color: #1B5E20;
+  color: white;
+  text-align: left;
+  padding: 10px;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #E4EFE8;
+}
+
+.data-table td:first-child,
+.data-table td:last-child {
+  white-space: nowrap;
+}
+
+.data-table tbody tr:nth-child(even) {
+  background-color: #F6FBF7;
+}
+
+.data-table tbody tr:hover {
+  background-color: #E8F5E9;
+}
+
+.data-table td .btn {
+  margin: 2px;
+}
+
+.empty-row {
+  text-align: center;
+  color: #888888;
+  padding: 20px;
+}
+
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.search-bar input {
+  flex: 2;
+  min-width: 200px;
+}
+
+.search-bar select {
+  flex: 1;
+  min-width: 150px;
+}
+
+.result-count {
+  font-size: 0.85rem;
+  color: #556B5E;
+  margin-bottom: 8px;
+}
+
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  color: white;
+  background-color: #6C757D;
+  white-space: nowrap;
+}
+
+.badge.admin {
+  background-color: #C62828;
+}
+
+.badge.doctor {
+  background-color: #1565C0;
+}
+
+.badge.receptionist {
+  background-color: #EF6C00;
+}
+
+.badge.patient {
+  background-color: #2E7D32;
+}
+
+.badge.green {
+  background-color: #2E7D32;
+}
+
+.badge.orange {
+  background-color: #EF6C00;
+}
+
+.badge.red {
+  background-color: #C62828;
+}
+
+.badge.blue {
+  background-color: #1565C0;
+}
+
+.badge.grey {
+  background-color: #6C757D;
+}
+
+.message {
+  display: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  border-left: 5px solid;
+}
+
+.message.show {
+  display: block;
+}
+
+/*24-57459-2 end*/
