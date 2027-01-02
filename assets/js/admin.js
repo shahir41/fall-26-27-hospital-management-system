@@ -1,698 +1,606 @@
-const sections = ["statsSection", "usersSection", "ambulanceSection", "reviewsSection"];
-let editUserIndex = -1;
-
-function escapeHtml(text) {
-  return String(text === undefined || text === null ? "" : text)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-function generateReport() {
-  let roleCounts = {};
-  let appointmentCounts = {};
-
-  let patientCount = 0;
-  let doctorCount = 0;
-  let receptionistCount = 0;
-  let activeUserCount = 0;
-
-  for (let i = 0; i < users.length; i++) {
-    let user = users[i];
-    let role = user.role || "Unknown";
-    roleCounts[role] = (roleCounts[role] || 0) + 1;
-
-    if (user.role === "Patient") patientCount++;
-    if (user.role === "Doctor") doctorCount++;
-    if (user.role === "Receptionist") receptionistCount++;
-    if (user.status === "Active") activeUserCount++;
-  }
-
-  let pendingAppointments = 0;
-  for (let i = 0; i < appointments.length; i++) {
-    let appointment = appointments[i];
-    let status = appointment.status || "Unspecified";
-    appointmentCounts[status] = (appointmentCounts[status] || 0) + 1;
-    if (status === "Pending" || status === "Scheduled") {
-      pendingAppointments++;
-    }
-  }
-
-  setStatText("statPatients", patientCount);
-  setStatText("statDoctors", doctorCount);
-  setStatText("statReceptionists", receptionistCount);
-  setStatText("statAppointments", appointments.length);
-  setStatText("statPending", pendingAppointments);
-  setStatText("statAmbulances", ambulances.length);
-  setStatText("statReviews", reviews.length);
-  setStatText("statActiveUsers", activeUserCount);
-
-  drawBarChart("roleChart", roleCounts);
-  drawBarChart("appointmentChart", appointmentCounts);
-
-  let reportTime = document.getElementById("reportTime");
-  if (reportTime) {
-    reportTime.textContent = "Generated at " + new Date().toLocaleString();
-  }
-}
-
-function setStatText(id, value) {
-  let element = document.getElementById(id);
-  if (element) {
-    element.textContent = value;
-  }
-}
-
-function drawBarChart(chartId, data) {
-  let container = document.getElementById(chartId);
-  if (!container) return;
-
-  let keys = [];
-  for (let key in data) {
-    if (Object.prototype.hasOwnProperty.call(data, key)) {
-      keys.push(key);
-    }
-  }
-
-  if (keys.length === 0) {
-    container.innerHTML = "<p class='hint'>No data available.</p>";
-    return;
-  }
-
-  let maxValue = 1;
-  for (let i = 0; i < keys.length; i++) {
-    let val = Number(data[keys[i]]) || 0;
-    if (val > maxValue) {
-      maxValue = val;
-    }
-  }
-
-  let html = "";
-  for (let i = 0; i < keys.length; i++) {
-    let label = keys[i];
-    let value = Number(data[label]) || 0;
-    let width = Math.round((value / maxValue) * 100);
-
-    html += "<div class='bar-row'>" +
-      "<div class='bar-label'>" + escapeHtml(label) + "</div>" +
-      "<div class='bar-track'>" +
-      "<div class='bar-fill' style='width: " + width + "%'></div>" +
-      "</div>" +
-      "<div class='bar-value'>" + value + "</div>" +
-      "</div>";
-  }
-
-  container.innerHTML = html;
-}
-
-function renderUsers() {
-  let tableBody = document.getElementById("userTableBody");
-  if (!tableBody || typeof users === "undefined") return;
-
-  let searchBox = document.getElementById("userSearch");
-  let roleFilterBox = document.getElementById("userRoleFilter");
-  let statusFilterBox = document.getElementById("userStatusFilter");
-
-  let keyword = searchBox ? searchBox.value.trim() : "";
-  let roleFilter = roleFilterBox ? roleFilterBox.value : "All";
-  let statusFilter = statusFilterBox ? statusFilterBox.value : "All";
-
-  let rows = "";
-  let shown = 0;
-
-  for (let i = 0; i < users.length; i++) {
-    let user = users[i];
-    let searchable = (user.id || "") + " " + (user.name || "") + " " + (user.username || "") + " " + (user.email || "") + " " + (user.role || "");
-
-    let matchesKeyword = containsText(searchable, keyword);
-    let matchesRole = (roleFilter === "All" || !roleFilter || user.role === roleFilter);
-    let matchesStatus = (statusFilter === "All" || !statusFilter || user.status === statusFilter);
-
-    if (!matchesKeyword || !matchesRole || !matchesStatus) continue;
-
-    let statusColor = user.status === "Active" ? "green" :
-      user.status === "Pending" ? "orange" : "red";
-    let approveButton = (user.status === "Pending" || user.status === "Blocked")
-      ? "<button type='button' class='btn btn-small btn-success' onclick='approveUser(" + i + ")'>Approve</button>"
-      : "";
-
-    let roleClass = String(user.role || "").toLowerCase();
-
-    rows += "<tr>" +
-      "<td>" + escapeHtml(user.id || "") + "</td>" +
-      "<td><strong>" + escapeHtml(user.name || "") + "</strong>" +
-      (user.email ? "<br><span class='hint'>" + escapeHtml(user.email) + "</span>" : "") + "</td>" +
-      "<td>" + escapeHtml(user.username || "") + "</td>" +
-      "<td><span class='badge " + escapeHtml(roleClass) + "'>" + escapeHtml(user.role || "") + "</span></td>" +
-      "<td><span class='badge " + statusColor + "'>" + escapeHtml(user.status || "Active") + "</span></td>" +
-      "<td>" + approveButton +
-      "<button type='button' class='btn btn-small' onclick='editUser(" + i + ")'>Edit</button>" +
-      "<button type='button' class='btn btn-small btn-danger' onclick='deleteUser(" + i + ")'>Delete</button>" +
-      "</td></tr>";
-    shown++;
-  }
-
-  if (shown === 0) {
-    rows = "<tr><td colspan='6' class='empty-row'>No users match your search.</td></tr>";
-  }
-  tableBody.innerHTML = rows;
-
-  let count = document.getElementById("userCount");
-  if (count) count.innerHTML = "Showing " + shown + " of " + users.length + " users";
-}
-
-function getSelectedUserStatus() {
-  let activeRadio = document.getElementById("statusActive");
-  let blockedRadio = document.getElementById("statusBlocked");
-  if (blockedRadio && blockedRadio.checked) return "Blocked";
-  if (activeRadio && activeRadio.checked) return "Active";
-  return "Active";
-}
-
-function saveUser() {
-  let nameField = document.getElementById("userName");
-  let usernameField = document.getElementById("userUsername");
-  let emailField = document.getElementById("userEmail");
-  let passwordField = document.getElementById("userPassword");
-  let roleField = document.getElementById("userRole");
-
-  if (!nameField || !usernameField || !roleField || typeof users === "undefined") {
-    return false;
-  }
-
-  let name = nameField.value.trim();
-  let username = usernameField.value.trim();
-  let email = emailField ? emailField.value.trim() : "";
-  let password = passwordField ? passwordField.value : "";
-  let role = roleField.value;
-  let status = getSelectedUserStatus();
-
-  let valid = true;
-  clearErrors(["userName", "userUsername", "userEmail", "userPassword", "userRole"]);
-  hideMessage("userMessage");
-
-  if (name.length < 3) {
-    showError("userName", "Name must be at least 3 characters.");
-    valid = false;
-  }
-  if (username.length < 4) {
-    showError("userUsername", "Username must be at least 4 characters.");
-    valid = false;
-  } else if (usernameUsedByOther(username)) {
-    showError("userUsername", "This username is already in use.");
-    valid = false;
-  }
-  if (isEmpty(email) || email.indexOf("@") === -1 || email.indexOf(".") === -1) {
-    showError("userEmail", "Please enter a valid email address.");
-    valid = false;
-  }
-  if (editUserIndex === -1 && password.length < 8) {
-    showError("userPassword", "Password must be at least 8 characters.");
-    valid = false;
-  } else if (editUserIndex !== -1 && password.length > 0 && password.length < 8) {
-    showError("userPassword", "Password must be at least 8 characters.");
-    valid = false;
-  }
-  if (isEmpty(role)) {
-    showError("userRole", "Please choose a role.");
-    valid = false;
-  }
-  if (!valid) return false;
-
-  if (editUserIndex === -1) {
-    let prefix = role === "Patient" ? "PAT" : "U";
-    let newUser = {
-      id: nextId(prefix, users),
-      name: name,
-      username: username,
-      email: email,
-      password: password,
-      role: role,
-      status: status
-    };
-    users.push(newUser);
-    showMessage("userMessage", "User <strong>" + escapeHtml(name) + "</strong> was added.", "success");
-  } else {
-    let user = users[editUserIndex];
-    user.name = name;
-    user.username = username;
-    user.email = email;
-    if (password.length > 0) {
-      user.password = password;
-    }
-    user.role = role;
-    user.status = status;
-    showMessage("userMessage", "User <strong>" + escapeHtml(name) + "</strong> was updated.", "success");
-  }
-
-  resetUserForm();
-  renderUsers();
-  generateReport();
-  return false;
-}
-
-function usernameUsedByOther(username) {
-  for (let i = 0; i < users.length; i++) {
-    if (i !== editUserIndex &&
-      String(users[i].username || "").toLowerCase() === username.toLowerCase()) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function editUser(index) {
-  if (!users[index]) return;
-  let user = users[index];
-  editUserIndex = index;
-
-  let nameField = document.getElementById("userName");
-  let usernameField = document.getElementById("userUsername");
-  let emailField = document.getElementById("userEmail");
-  let passwordField = document.getElementById("userPassword");
-  let roleField = document.getElementById("userRole");
-
-  if (nameField) nameField.value = user.name || "";
-  if (usernameField) usernameField.value = user.username || "";
-  if (emailField) emailField.value = user.email || "";
-  if (passwordField) passwordField.value = user.password || "";
-
-  if (roleField) {
-    if (user.role === "Patient") {
-      let hasPatientOption = false;
-      for (let i = 0; i < roleField.options.length; i++) {
-        if (roleField.options[i].value === "Patient") {
-          hasPatientOption = true;
-        }
-      }
-      if (!hasPatientOption) {
-        let opt = document.createElement("option");
-        opt.value = "Patient";
-        opt.text = "Patient";
-        roleField.appendChild(opt);
-      }
-    }
-    roleField.value = user.role || "";
-  }
-
-  let activeRadio = document.getElementById("statusActive");
-  let blockedRadio = document.getElementById("statusBlocked");
-  if (user.status === "Blocked") {
-    if (blockedRadio) blockedRadio.checked = true;
-  } else {
-    if (activeRadio) activeRadio.checked = true;
-  }
-
-  let title = document.getElementById("userFormTitle");
-  let saveButton = document.getElementById("userSaveButton");
-  if (title) title.innerHTML = "Edit User " + escapeHtml(user.id || "");
-  if (saveButton) saveButton.value = "Update User";
-  hideMessage("userMessage");
-}
-
-function deleteUser(index) {
-  if (!users[index]) return;
-  let user = users[index];
-
-  if (user.id === "U-001" || (user.role === "Admin" && user.username === "admin")) {
-    showMessage("userMessage", "You cannot delete the main admin account.", "error");
-    return;
-  }
-
-  let removedName = user.name || user.username;
-  users.splice(index, 1);
-
-  resetUserForm();
-  renderUsers();
-  generateReport();
-  showMessage("userMessage", "User <strong>" + escapeHtml(removedName) + "</strong> was deleted.", "info");
-}
-
-function approveUser(index) {
-  if (!users[index]) return;
-  users[index].status = "Active";
-  renderUsers();
-  generateReport();
-  showMessage("userMessage", "User <strong>" + escapeHtml(users[index].name) + "</strong> is now Active.", "success");
-}
-
 function resetUserForm() {
-  editUserIndex = -1;
-  let form = document.getElementById("userForm");
-  if (form) form.reset();
-
+  document.getElementById("userForm").reset();
+  document.getElementById("userEditId").value = "0";
+  document.getElementById("statusBlocked").disabled = false;
+  document.getElementById("userRole").disabled = false;
+  setText("userFormTitle", "Add New Staff Account");
+  document.getElementById("userSaveButton").value = "Add Staff Account";
   clearErrors(["userName", "userUsername", "userEmail", "userPassword", "userRole"]);
-  let title = document.getElementById("userFormTitle");
-  let saveButton = document.getElementById("userSaveButton");
-  if (title) title.innerHTML = "Add New Staff Account";
-  if (saveButton) saveButton.value = "Add Staff Account";
 }
 
-function getAmbulanceBadgeColor(status) {
+
+function renderBarChart(containerId, rows) {
+  const container = document.getElementById(containerId);
+  clearNode(container);
+
+  let total = 0;
+  for (const r of rows) {
+    total += Number(r.total || 0);
+  }
+  if (total === 0) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "No data available.";
+    container.appendChild(p);
+    return;
+  }
+
+  for (const r of rows) {
+    const pct = Math.round((Number(r.total) / total) * 100);
+    const row = document.createElement("div");
+    row.className = "bar-row";
+
+    const label = document.createElement("div");
+    label.className = "bar-label";
+    label.textContent = r.name;
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    fill.dataset.width = String(pct);
+    fill.style.width = pct + "%";
+    track.appendChild(fill);
+
+    const val = document.createElement("div");
+    val.className = "bar-value";
+    val.textContent = String(r.total);
+
+    row.appendChild(label);
+    row.appendChild(track);
+    row.appendChild(val);
+    container.appendChild(row);
+  }
+}
+
+async function refreshStatistics() {
+  hideMessage("statsMessage");
+  try {
+    const data = await getJson("api/statistics.php");
+    setText("statPatients", String(data.patients));
+    setText("statDoctors", String(data.doctors));
+    setText("statReceptionists", String(data.receptionists));
+    setText("statActiveUsers", String(data.active_users));
+    setText("statAppointments", String(data.appointments));
+    setText("statPendingAppts", String(data.pending_appts));
+    setText("statAmbulances", String(data.ambulances));
+    setText("statRevenuePaid", Math.round(Number(data.revenue_paid || 0)).toLocaleString() + " Tk");
+    setText("statsGeneratedAt", "Updated: " + data.generated_at);
+
+    renderBarChart("roleChartBody", data.by_role || []);
+    renderBarChart("appointmentChartBody", data.by_appointment || []);
+    loadActivityLog();
+    showMessage("statsMessage", "Statistics refreshed from MySQL.", "success");
+  } catch (err) {
+    showMessage("statsMessage", "Could not refresh statistics: " + err.message, "error");
+  }
+}
+
+function loadActivityLog() {
+  const type = fieldValue("logTypeFilter");
+  const username = fieldValue("logUserFilter");
+  const url = "api/activity_log.php?type=" + encodeURIComponent(type) + "&username=" + encodeURIComponent(username);
+  loadList("adminActivityLog", url, renderActivityLog, "logCount");
+}
+
+function renderActivityLog(payload) {
+  const entries = payload.entries || [];
+  const board = document.getElementById("activityLogBoard");
+  if (!board) return;
+  clearNode(board);
+  setText("logCount", "Showing " + plural(entries.length, "entry"));
+
+  if (entries.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-row";
+    empty.textContent = "No activity log entries match your filter.";
+    board.appendChild(empty);
+    return;
+  }
+
+  for (const entry of entries) {
+    const item = document.createElement("div");
+    item.className = "log-item";
+
+    const head = document.createElement("div");
+    head.className = "log-item-head";
+
+    const left = document.createElement("div");
+    addBadge(left, entry.activity_type, "blue");
+    left.appendChild(document.createTextNode(" "));
+    addStrongLine(left, entry.username);
+
+    const time = document.createElement("span");
+    time.className = "log-time";
+    time.textContent = entry.created_at;
+
+    head.appendChild(left);
+    head.appendChild(time);
+
+    const msg = document.createElement("p");
+    msg.textContent = entry.message;
+
+    item.appendChild(head);
+    item.appendChild(msg);
+    board.appendChild(item);
+  }
+}
+
+function confirmClearActivityLog() {
+  openConfirmModal("All activity log records in MySQL", "Clear the entire activity log?", async function () {
+    try {
+      const res = await postJson("api/activity_log.php", { op: "clear" });
+      showMessage("statsMessage", res.message || "The activity log was cleared.", "info");
+      document.getElementById("logTypeFilter").value = "";
+      document.getElementById("logUserFilter").value = "";
+      loadActivityLog();
+    } catch (err) {
+      showMessage("statsMessage", err.message, "error");
+    }
+  });
+}
+
+
+function loadUsers() {
+  const url = "api/users.php?q=" + encodeURIComponent(fieldValue("userSearch")) +
+    "&role=" + encodeURIComponent(fieldValue("userRoleFilter")) +
+    "&status=" + encodeURIComponent(fieldValue("userStatusFilter"));
+  loadList("adminUsers", url, renderUsers, "userCount");
+}
+
+function renderUsers(users) {
+  const body = document.getElementById("userTableBody");
+  clearNode(body);
+  setText("userCount", "Showing " + plural(users.length, "user"));
+
+  if (users.length === 0) {
+    showEmptyRow(body, 6, "No users match your search.");
+    return;
+  }
+
+  for (const u of users) {
+    const isPrimary = (Number(u.id) === 1 || u.user_code === "U-001" || (u.role === "Admin" && String(u.username || "").toLowerCase() === "admin"));
+    const statusColor = u.status === "Active" ? "green" : (u.status === "Pending" ? "orange" : "red");
+    const tr = document.createElement("tr");
+    tr.dataset.id = String(u.id);
+
+    addCell(tr, u.user_code);
+
+    const nameTd = addCell(tr, "");
+    addStrongLine(nameTd, u.name);
+    addHintLine(nameTd, u.email);
+
+    addCell(tr, u.username);
+
+    const roleTd = addCell(tr, "");
+    addBadge(roleTd, u.role, String(u.role || "").toLowerCase());
+
+    const statusTd = addCell(tr, "");
+    statusTd.className = "status-cell";
+    addBadge(statusTd, u.status, statusColor);
+
+    const actionsTd = addCell(tr, "");
+    if (!isPrimary && u.status !== "Active") {
+      addButton(actionsTd, "Approve", "btn-success", function () {
+        approveUserById(u.id);
+      });
+    }
+    addButton(actionsTd, "Edit", "", function () {
+      fillUserForm({
+        id: u.id, code: u.user_code, name: u.name, username: u.username,
+        email: u.email, role: u.role, status: u.status, primary: isPrimary
+      });
+    });
+
+    if (isPrimary) {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = " Primary Admin";
+      actionsTd.appendChild(hint);
+    } else {
+      addButton(actionsTd, "Delete", "btn-danger", function () {
+        confirmDeleteUser(u.id, u.name + " (" + u.user_code + ")");
+      });
+    }
+    body.appendChild(tr);
+  }
+}
+
+function fillUserForm(info) {
+  document.getElementById("userEditId").value = String(info.id);
+  document.getElementById("userName").value = info.name;
+  document.getElementById("userUsername").value = info.username;
+  document.getElementById("userEmail").value = info.email;
+  document.getElementById("userPassword").value = "";
+  document.getElementById("userRole").value = info.role;
+
+  const statusActive = document.getElementById("statusActive");
+  const statusBlocked = document.getElementById("statusBlocked");
+  const roleSelect = document.getElementById("userRole");
+
+  if (info.primary) {
+    statusActive.checked = true;
+    statusBlocked.checked = false;
+    statusBlocked.disabled = true;
+    roleSelect.disabled = true;
+  } else {
+    statusBlocked.disabled = false;
+    roleSelect.disabled = false;
+    if (info.status === "Blocked") {
+      statusBlocked.checked = true;
+    } else {
+      statusActive.checked = true;
+    }
+  }
+
+  setText("userFormTitle", "Edit User " + info.code);
+  document.getElementById("userSaveButton").value = "Update User";
+  clearErrors(["userName", "userUsername", "userEmail", "userPassword", "userRole"]);
+  hideMessage("userMessage");
+}
+
+async function approveUserById(id) {
+  try {
+    const res = await postJson("api/users.php", { op: "approve", id: id });
+    showMessage("userMessage", res.message || "User account is now Active.", "success");
+    loadUsers();
+  } catch (err) {
+    showMessage("userMessage", err.message, "error");
+  }
+}
+
+function confirmDeleteUser(id, label) {
+  openConfirmModal(label, "Delete this user account?", async function () {
+    try {
+      const res = await postJson("api/users.php", { op: "delete", id: id });
+      showMessage("userMessage", res.message || "User account was deleted.", "info");
+      loadUsers();
+    } catch (err) {
+      showMessage("userMessage", err.message, "error");
+    }
+  });
+}
+
+
+function ambulanceBadgeColor(status) {
   if (status === "Approved" || status === "Completed") return "green";
   if (status === "Dispatched") return "blue";
   if (status === "Pending") return "orange";
   return "red";
 }
 
-function renderAmbulances() {
-  let tableBody = document.getElementById("ambulanceTableBody");
-  if (!tableBody || typeof ambulances === "undefined") return;
-
-  let searchBox = document.getElementById("ambulanceSearch");
-  let statusFilterBox = document.getElementById("ambulanceStatusFilter");
-  let keyword = searchBox ? searchBox.value.trim() : "";
-  let statusFilter = statusFilterBox ? statusFilterBox.value : "All";
-
-  let rows = "";
-  let shown = 0;
-
-  for (let i = 0; i < ambulances.length; i++) {
-    let a = ambulances[i];
-    let status = a.status || "Pending";
-    let searchable = (a.id || "") + " " + (a.patient || "") + " " + (a.phone || "") + " " + (a.location || "") + " " + (a.destination || "") + " " + (a.type || "") + " " + (a.date || "");
-
-    let matchesKeyword = containsText(searchable, keyword);
-    let matchesStatus = (statusFilter === "All" || !statusFilter || status === statusFilter);
-
-    if (!matchesKeyword || !matchesStatus) continue;
-
-    let statusColor = getAmbulanceBadgeColor(status);
-    let actionButtons = "";
-    if (status === "Pending") {
-      actionButtons = "<button type='button' class='btn btn-small btn-success' onclick='approveAmbulance(" + i + ")'>Approve</button>" +
-        "<button type='button' class='btn btn-small btn-danger' onclick='cancelAmbulance(" + i + ")'>Cancel</button>";
-    } else if (status === "Approved") {
-      actionButtons = "<button type='button' class='btn btn-small' onclick='approveAmbulance(" + i + ")'>Dispatch</button>" +
-        "<button type='button' class='btn btn-small btn-danger' onclick='cancelAmbulance(" + i + ")'>Cancel</button>";
-    } else if (status === "Dispatched") {
-      actionButtons = "<button type='button' class='btn btn-small btn-success' onclick='approveAmbulance(" + i + ")'>Complete</button>";
-    } else {
-      actionButtons = "<span class='hint'>No actions</span>";
-    }
-
-    let dateTimeText = (a.date || "") + (a.time ? " " + a.time : "");
-
-    rows += "<tr>" +
-      "<td>" + escapeHtml(a.id || "") + "</td>" +
-      "<td>" + escapeHtml(a.patient || "") + "</td>" +
-      "<td>" + escapeHtml(a.phone || "") + "</td>" +
-      "<td>" + escapeHtml(a.location || "") + "</td>" +
-      "<td>" + escapeHtml(a.type || "") + "</td>" +
-      "<td>" + escapeHtml(dateTimeText) + "</td>" +
-      "<td><span class='badge " + statusColor + "'>" + escapeHtml(status) + "</span></td>" +
-      "<td>" + actionButtons + "</td>" +
-      "</tr>";
-    shown++;
-  }
-
-  if (shown === 0) {
-    rows = "<tr><td colspan='8' class='empty-row'>No ambulance requests found.</td></tr>";
-  }
-  tableBody.innerHTML = rows;
-
-  let count = document.getElementById("ambulanceCount");
-  if (count) count.innerHTML = "Showing " + shown + " of " + ambulances.length + " ambulance requests";
+function loadAmbulances() {
+  const url = "api/ambulances.php?q=" + encodeURIComponent(fieldValue("ambulanceSearch")) +
+    "&status=" + encodeURIComponent(fieldValue("ambulanceStatusFilter"));
+  loadList("adminAmbulances", url, renderAmbulances, "ambulanceCount");
 }
 
-function approveAmbulance(index) {
-  if (!ambulances[index]) return;
-  let current = ambulances[index].status || "Pending";
-  if (current === "Pending") {
-    ambulances[index].status = "Approved";
-    if (!ambulances[index].assignedAmbulance) {
-      ambulances[index].assignedAmbulance = "CNH-AMB-0" + ((index % 4) + 1);
-    }
-  } else if (current === "Approved") {
-    ambulances[index].status = "Dispatched";
-  } else if (current === "Dispatched") {
-    ambulances[index].status = "Completed";
-  }
-  showMessage("ambulanceMessage", "Ambulance request <strong>" + escapeHtml(ambulances[index].id) + "</strong> updated to <strong>" + escapeHtml(ambulances[index].status) + "</strong>.", "success");
-  renderAmbulances();
-  generateReport();
-}
+function renderAmbulances(ambulances) {
+  const body = document.getElementById("ambulanceTableBody");
+  clearNode(body);
+  setText("ambulanceCount", "Showing " + plural(ambulances.length, "ambulance request"));
 
-function cancelAmbulance(index) {
-  if (!ambulances[index]) return;
-  ambulances[index].status = "Cancelled";
-  showMessage("ambulanceMessage", "Ambulance request <strong>" + escapeHtml(ambulances[index].id) + "</strong> was cancelled.", "info");
-  renderAmbulances();
-  generateReport();
-}
-
-function saveAmbulance() {
-  let patientField = document.getElementById("ambulancePatient");
-  let phoneField = document.getElementById("ambulancePhone");
-  let locationField = document.getElementById("ambulanceLocation");
-  let destinationField = document.getElementById("ambulanceDestination");
-  let typeField = document.getElementById("ambulanceType");
-  let dateField = document.getElementById("ambulanceDate");
-  let timeField = document.getElementById("ambulanceTime");
-
-  let patient = patientField ? patientField.value.trim() : "";
-  let phone = phoneField ? phoneField.value.trim() : "";
-  let location = locationField ? locationField.value.trim() : "";
-  let destination = destinationField ? destinationField.value.trim() : "";
-  let type = typeField ? typeField.value : "";
-  let date = dateField ? dateField.value : "";
-  let time = timeField ? timeField.value : "";
-
-  if (isEmpty(patient) || isEmpty(phone) || isEmpty(location) || isEmpty(destination) || isEmpty(type) || isEmpty(date) || isEmpty(time)) {
-    showMessage("ambulanceMessage", "Please fill in all ambulance booking details.", "error");
-    return false;
-  }
-
-  let newRequest = {
-    id: nextId("AMB", ambulances),
-    patient: patient,
-    phone: phone,
-    location: location,
-    destination: destination,
-    type: type,
-    assignedAmbulance: "CNH-AMB-01",
-    date: date,
-    time: time,
-    status: "Pending"
-  };
-
-  ambulances.push(newRequest);
-  resetAmbulanceForm();
-  renderAmbulances();
-  generateReport();
-  showMessage("ambulanceMessage", "Ambulance request <strong>" + escapeHtml(newRequest.id) + "</strong> booked for <strong>" + escapeHtml(patient) + "</strong>.", "success");
-  return false;
-}
-
-function resetAmbulanceForm() {
-  let form = document.getElementById("ambulanceForm");
-  if (form) form.reset();
-}
-
-function updateReviewSummary() {
-  let totalEl = document.getElementById("reviewTotal");
-  let avgEl = document.getElementById("reviewAverage");
-  let pendingEl = document.getElementById("reviewPending");
-
-  let total = reviews.length;
-  let sum = 0;
-  let pending = 0;
-
-  for (let i = 0; i < reviews.length; i++) {
-    let ratingNum = Number(reviews[i].rating) || 0;
-    sum += ratingNum;
-    let status = reviews[i].status || "Pending";
-    if (status === "Pending" || ratingNum <= 3) {
-      pending++;
-    }
-  }
-
-  let avg = total > 0 ? (sum / total).toFixed(1) : "0.0";
-  if (totalEl) totalEl.textContent = total;
-  if (avgEl) avgEl.textContent = avg;
-  if (pendingEl) pendingEl.textContent = pending;
-}
-
-function renderReviews() {
-  let tableBody = document.getElementById("reviewTableBody");
-  if (!tableBody || typeof reviews === "undefined") return;
-
-  updateReviewSummary();
-
-  let searchBox = document.getElementById("reviewSearch");
-  let ratingFilterBox = document.getElementById("reviewRatingFilter");
-  let keyword = searchBox ? searchBox.value.trim() : "";
-  let ratingFilter = ratingFilterBox ? ratingFilterBox.value : "All";
-
-  let rows = "";
-  let shown = 0;
-
-  for (let i = 0; i < reviews.length; i++) {
-    let review = reviews[i];
-    let patientName = review.patient || review.name || "";
-    let doctorName = review.doctor || "";
-    let commentText = review.comment || review.message || "";
-    let status = review.status || "Pending";
-    let searchable = (review.id || "") + " " + patientName + " " + doctorName + " " + commentText;
-
-    let matchesKeyword = containsText(searchable, keyword);
-    let matchesRating = (ratingFilter === "All" || !ratingFilter || String(review.rating) === String(ratingFilter));
-
-    if (!matchesKeyword || !matchesRating) continue;
-
-    let statusColor = status === "Reviewed" ? "green" : "orange";
-    let actionHtml = status === "Pending"
-      ? "<button type='button' class='btn btn-small btn-success' onclick='markReviewReviewed(" + i + ")'>Mark Reviewed</button>"
-      : "<button type='button' class='btn btn-small btn-secondary' onclick='prepareMeetingForDoctor(" + i + ")'>Discuss</button>";
-
-    rows += "<tr>" +
-      "<td>" + escapeHtml(review.id || "") + "</td>" +
-      "<td>" + escapeHtml(patientName) + "</td>" +
-      "<td>" + escapeHtml(doctorName) + "</td>" +
-      "<td>" + escapeHtml(review.rating) + " / 5</td>" +
-      "<td>" + escapeHtml(commentText) + "</td>" +
-      "<td>" + escapeHtml(review.date || "") + "</td>" +
-      "<td><span class='badge " + statusColor + "'>" + escapeHtml(status) + "</span></td>" +
-      "<td>" + actionHtml + "</td>" +
-      "</tr>";
-    shown++;
-  }
-
-  if (shown === 0) {
-    rows = "<tr><td colspan='8' class='empty-row'>No reviews found.</td></tr>";
-  }
-  tableBody.innerHTML = rows;
-
-  let count = document.getElementById("reviewCount");
-  if (count) count.innerHTML = "Showing " + shown + " of " + reviews.length + " reviews";
-}
-
-function markReviewReviewed(index) {
-  if (!reviews[index]) return;
-  reviews[index].status = "Reviewed";
-  renderReviews();
-  generateReport();
-  showMessage("reviewMessage", "Review <strong>" + escapeHtml(reviews[index].id) + "</strong> marked as Reviewed.", "success");
-}
-
-function prepareMeetingForDoctor(index) {
-  if (!reviews[index]) return;
-  let review = reviews[index];
-  let doctorSelect = document.getElementById("meetingDoctor");
-  let subjectInput = document.getElementById("meetingSubject");
-  let messageInput = document.getElementById("meetingMessage");
-
-  if (doctorSelect) doctorSelect.value = review.doctor || "";
-  if (subjectInput) subjectInput.value = "Feedback discussion for Review " + (review.id || "");
-  if (messageInput) messageInput.value = "Discuss patient feedback from " + (review.patient || "") + ": " + (review.comment || "");
-}
-
-function populateMeetingDoctors() {
-  let select = document.getElementById("meetingDoctor");
-  if (!select || typeof doctors === "undefined") return;
-
-  let html = "<option value=''>Select Doctor</option>";
-  for (let i = 0; i < doctors.length; i++) {
-    let doc = doctors[i];
-    html += "<option value='" + escapeHtml(doc.name) + "'>" + escapeHtml(doc.name) + " - " + escapeHtml(doc.specialization) + "</option>";
-  }
-  select.innerHTML = html;
-}
-
-function renderMeetings() {
-  let tableBody = document.getElementById("meetingTableBody");
-  if (!tableBody || typeof meetings === "undefined") return;
-
-  if (meetings.length === 0) {
-    tableBody.innerHTML = "<tr><td colspan='5' class='empty-row'>No scheduled meetings.</td></tr>";
+  if (ambulances.length === 0) {
+    showEmptyRow(body, 8, "No ambulance requests found.");
     return;
   }
 
-  let rows = "";
-  for (let i = 0; i < meetings.length; i++) {
-    let m = meetings[i];
-    rows += "<tr>" +
-      "<td>" + escapeHtml(m.doctor || "") + "</td>" +
-      "<td><strong>" + escapeHtml(m.subject || "") + "</strong>" +
-      (m.message ? "<br><span class='hint'>" + escapeHtml(m.message) + "</span>" : "") + "</td>" +
-      "<td>" + escapeHtml(m.date || "") + "</td>" +
-      "<td>" + escapeHtml(m.time || "") + "</td>" +
-      "<td><button type='button' class='btn btn-small btn-danger' onclick='deleteMeeting(" + i + ")'>Cancel</button></td>" +
-      "</tr>";
+  for (const a of ambulances) {
+    const st = a.status || "Pending";
+    const tr = document.createElement("tr");
+    tr.dataset.id = String(a.id);
+
+    addCell(tr, a.ambulance_code);
+    addCell(tr, a.patient_name);
+    addCell(tr, a.phone);
+    addCell(tr, a.pickup_location);
+    addCell(tr, a.ambulance_type);
+    addCell(tr, a.request_date + " " + a.request_time);
+
+    const statusTd = addCell(tr, "");
+    addBadge(statusTd, st, ambulanceBadgeColor(st));
+
+    const actionsTd = addCell(tr, "");
+    if (st === "Pending") {
+      addButton(actionsTd, "Approve", "btn-success", function () { advanceAmbulanceById(a.id); });
+      addButton(actionsTd, "Cancel", "btn-danger", function () { confirmCancelAmbulance(a.id, a.ambulance_code); });
+    } else if (st === "Approved") {
+      addButton(actionsTd, "Dispatch", "", function () { advanceAmbulanceById(a.id); });
+      addButton(actionsTd, "Cancel", "btn-danger", function () { confirmCancelAmbulance(a.id, a.ambulance_code); });
+    } else if (st === "Dispatched") {
+      addButton(actionsTd, "Complete", "btn-success", function () { advanceAmbulanceById(a.id); });
+    } else {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = "No actions";
+      actionsTd.appendChild(hint);
+    }
+
+    body.appendChild(tr);
   }
-  tableBody.innerHTML = rows;
 }
 
-function saveMeeting() {
-  let doctorField = document.getElementById("meetingDoctor");
-  let subjectField = document.getElementById("meetingSubject");
-  let dateField = document.getElementById("meetingDate");
-  let timeField = document.getElementById("meetingTime");
-  let messageField = document.getElementById("meetingMessage");
+async function advanceAmbulanceById(id) {
+  try {
+    const res = await postJson("api/ambulances.php", { op: "advance", id: id });
+    showMessage("ambulanceMessage", "Ambulance request updated to " + res.status + ".", "success");
+    loadAmbulances();
+  } catch (err) {
+    showMessage("ambulanceMessage", err.message, "error");
+  }
+}
 
-  let doctor = doctorField ? doctorField.value : "";
-  let subject = subjectField ? subjectField.value.trim() : "";
-  let date = dateField ? dateField.value : "";
-  let time = timeField ? timeField.value : "";
-  let message = messageField ? messageField.value.trim() : "";
+function confirmCancelAmbulance(id, label) {
+  openConfirmModal(label, "Cancel this ambulance request?", async function () {
+    try {
+      await postJson("api/ambulances.php", { op: "cancel", id: id });
+      showMessage("ambulanceMessage", "Ambulance request cancelled.", "info");
+      loadAmbulances();
+    } catch (err) {
+      showMessage("ambulanceMessage", err.message, "error");
+    }
+  });
+}
 
-  if (isEmpty(doctor) || isEmpty(subject) || isEmpty(date) || isEmpty(time) || isEmpty(message)) {
-    showMessage("reviewMessage", "Please complete all meeting fields before scheduling.", "error");
-    return false;
+
+function loadReviews() {
+  const url = "api/reviews.php?q=" + encodeURIComponent(fieldValue("reviewSearch")) +
+    "&rating=" + encodeURIComponent(fieldValue("reviewRatingFilter"));
+  loadList("adminReviews", url, renderReviews, "reviewCount");
+}
+
+function renderReviews(reviews) {
+  const body = document.getElementById("reviewTableBody");
+  clearNode(body);
+  setText("reviewCount", "Showing " + plural(reviews.length, "review"));
+
+  if (reviews.length === 0) {
+    showEmptyRow(body, 8, "No reviews found.");
+    return;
   }
 
-  let newMeeting = {
-    id: nextId("MTG", meetings),
-    doctor: doctor,
-    subject: subject,
-    date: date,
-    time: time,
-    message: message
-  };
+  for (const rev of reviews) {
+    const st = rev.status || "Pending";
+    const tr = document.createElement("tr");
+    tr.dataset.id = String(rev.id);
 
-  meetings.push(newMeeting);
-  let form = document.getElementById("meetingForm");
-  if (form) form.reset();
+    addCell(tr, rev.review_code);
+    addCell(tr, rev.patient_name);
+    addCell(tr, rev.doctor_name);
+    addCell(tr, rev.rating + " / 5");
+    addCell(tr, rev.comment);
+    addCell(tr, rev.review_date);
 
-  renderMeetings();
-  showMessage("reviewMessage", "Meeting scheduled with <strong>" + escapeHtml(doctor) + "</strong> on " + escapeHtml(date) + ".", "success");
-  return false;
+    const statusTd = addCell(tr, "");
+    addBadge(statusTd, st, st === "Reviewed" ? "green" : "orange");
+
+    const actionsTd = addCell(tr, "");
+    if (st === "Pending") {
+      addButton(actionsTd, "Mark Reviewed", "btn-success", function () { markReviewById(rev.id); });
+    } else {
+      addButton(actionsTd, "Discuss", "btn-secondary", function () {
+        prefillMeetingFromReview(rev.doctor_name, rev.review_code, rev.patient_name, rev.comment);
+      });
+    }
+    body.appendChild(tr);
+  }
 }
 
-function deleteMeeting(index) {
-  if (!meetings[index]) return;
-  let docName = meetings[index].doctor;
-  meetings.splice(index, 1);
-  renderMeetings();
-  showMessage("reviewMessage", "Meeting with <strong>" + escapeHtml(docName) + "</strong> was cancelled.", "info");
+async function markReviewById(id) {
+  try {
+    await postJson("api/reviews.php", { op: "mark_reviewed", id: id });
+    showMessage("reviewMessage", "Review marked as Reviewed.", "success");
+    loadReviews();
+  } catch (err) {
+    showMessage("reviewMessage", err.message, "error");
+  }
 }
+
+function prefillMeetingFromReview(doctor, code, patient, comment) {
+  document.getElementById("meetingDoctor").value = doctor;
+  document.getElementById("meetingSubject").value = "Discuss Review " + code + " (" + patient + ")";
+  document.getElementById("meetingMessage").value = "Patient feedback to discuss: " + comment;
+  document.getElementById("meetingSubject").focus();
+}
+
+function confirmDeleteMeeting(id, label, rowEl) {
+  openConfirmModal(label, "Cancel this scheduled meeting?", async function () {
+    try {
+      await postJson("api/meetings.php", { id: id });
+      if (rowEl) {
+        rowEl.remove();
+      }
+      const tbody = document.getElementById("meetingTableBody");
+      if (tbody && tbody.children.length === 0) {
+        showEmptyRow(tbody, 5, "No scheduled meetings.");
+      }
+      showMessage("reviewMessage", "Meeting cancelled.", "info");
+    } catch (err) {
+      showMessage("reviewMessage", err.message, "error");
+    }
+  });
+}
+
+
+function validateAdminUserForm() {
+  clearErrors(["userName", "userUsername", "userEmail", "userPassword", "userRole"]);
+  let isValid = true;
+  const editId = Number(fieldValue("userEditId"));
+
+  const name = fieldValue("userName");
+  if (!isLengthBetween(name, 3, 100) || !isValidName(name)) {
+    showError("userName", "Full name must be 3 to 100 letters.");
+    isValid = false;
+  }
+
+  if (!/^[a-zA-Z0-9_.@-]{4,100}$/.test(fieldValue("userUsername"))) {
+    showError("userUsername", "Username must be 4 to 100 valid characters without spaces.");
+    isValid = false;
+  }
+
+  if (!isValidEmail(fieldValue("userEmail"))) {
+    showError("userEmail", "Please enter a valid email address.");
+    isValid = false;
+  }
+
+  const pw = rawValue("userPassword");
+  if ((editId === 0 || pw !== "") && (pw.length < 8 || !/\d/.test(pw))) {
+    showError("userPassword", "Password must be at least 8 characters with a digit.");
+    isValid = false;
+  }
+
+  if (fieldValue("userRole") === "") {
+    showError("userRole", "Please choose a valid role.");
+    isValid = false;
+  }
+
+  return isValid;
+}
+
+function validateAdminAmbulanceForm() {
+  clearErrors(["ambulancePatient", "ambulancePhone", "ambulanceLocation", "ambulanceDestination", "ambulanceType", "ambulanceDate", "ambulanceTime"]);
+  let isValid = true;
+
+  const pat = fieldValue("ambulancePatient");
+  if (!isLengthBetween(pat, 3, 100) || !isValidName(pat)) {
+    showError("ambulancePatient", "Patient name must be 3 to 100 letters.");
+    isValid = false;
+  }
+  if (!isValidPhone(fieldValue("ambulancePhone"))) {
+    showError("ambulancePhone", "Enter a valid 11-digit Bangladeshi mobile number (01XXXXXXXXX).");
+    isValid = false;
+  }
+  if (!isLengthBetween(fieldValue("ambulanceLocation"), 4, 250)) {
+    showError("ambulanceLocation", "Pickup location is required (4 to 250 characters).");
+    isValid = false;
+  }
+  if (!isLengthBetween(fieldValue("ambulanceDestination"), 3, 200)) {
+    showError("ambulanceDestination", "Destination is required.");
+    isValid = false;
+  }
+  if (fieldValue("ambulanceType") === "") {
+    showError("ambulanceType", "Please select a valid ambulance type.");
+    isValid = false;
+  }
+  if (fieldValue("ambulanceDate") === "") {
+    showError("ambulanceDate", "Please select a date.");
+    isValid = false;
+  }
+  if (fieldValue("ambulanceTime") === "") {
+    showError("ambulanceTime", "Please select a time.");
+    isValid = false;
+  }
+  return isValid;
+}
+
+function validateMeetingForm() {
+  clearErrors(["meetingDoctor", "meetingSubject", "meetingDate", "meetingTime", "meetingMessage"]);
+  let isValid = true;
+
+  if (fieldValue("meetingDoctor") === "") {
+    showError("meetingDoctor", "Please select a doctor.");
+    isValid = false;
+  }
+  if (!isLengthBetween(fieldValue("meetingSubject"), 3, 200)) {
+    showError("meetingSubject", "Meeting subject must be 3 to 200 characters.");
+    isValid = false;
+  }
+  if (fieldValue("meetingDate") === "") {
+    showError("meetingDate", "Please select a meeting date.");
+    isValid = false;
+  }
+  if (fieldValue("meetingTime") === "") {
+    showError("meetingTime", "Please select a meeting time.");
+    isValid = false;
+  }
+  if (!isLengthBetween(fieldValue("meetingMessage"), 5, 500)) {
+    showError("meetingMessage", "Please enter meeting details (5 to 500 characters).");
+    isValid = false;
+  }
+  return isValid;
+}
+
 
 document.addEventListener("DOMContentLoaded", function () {
-  if (!document.getElementById("nav-statsSection")) return;
+  const refreshBtn = document.getElementById("refreshStatsBtn");
+  if (refreshBtn) refreshBtn.addEventListener("click", refreshStatistics);
 
-  populateMeetingDoctors();
-  showSection("statsSection");
-  generateReport();
-  renderUsers();
-  renderAmbulances();
-  renderReviews();
-  renderMeetings();
+  const logTypeFilter = document.getElementById("logTypeFilter");
+  const logUserFilter = document.getElementById("logUserFilter");
+  const clearLogBtn = document.getElementById("clearLogBtn");
+  if (logTypeFilter) logTypeFilter.addEventListener("change", loadActivityLog);
+  if (logUserFilter) logUserFilter.addEventListener("change", loadActivityLog);
+  if (clearLogBtn) clearLogBtn.addEventListener("click", confirmClearActivityLog);
 
-  let statsNav = document.getElementById("nav-statsSection");
-  if (statsNav) statsNav.addEventListener("click", generateReport);
+  const userSearch = document.getElementById("userSearch");
+  const userRoleFilter = document.getElementById("userRoleFilter");
+  const userStatusFilter = document.getElementById("userStatusFilter");
+  if (userSearch) userSearch.addEventListener("keyup", loadUsers);
+  if (userRoleFilter) userRoleFilter.addEventListener("change", loadUsers);
+  if (userStatusFilter) userStatusFilter.addEventListener("change", loadUsers);
 
-  let usersNav = document.getElementById("nav-usersSection");
-  if (usersNav) usersNav.addEventListener("click", renderUsers);
+  const userTbody = document.getElementById("userTableBody");
+  if (userTbody) {
+    userTbody.addEventListener("click", function (e) {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.classList.contains("edit-user")) {
+        fillUserForm({
+          id: btn.dataset.id, code: btn.dataset.code, name: btn.dataset.name,
+          username: btn.dataset.username, email: btn.dataset.email, role: btn.dataset.role,
+          status: btn.dataset.status, primary: btn.dataset.primary === "1"
+        });
+      } else if (btn.classList.contains("approve-user")) {
+        approveUserById(Number(btn.dataset.id));
+      } else if (btn.classList.contains("delete-user")) {
+        confirmDeleteUser(Number(btn.dataset.id), btn.dataset.label || "User #" + btn.dataset.id);
+      }
+    });
+  }
 
-  let ambulanceNav = document.getElementById("nav-ambulanceSection");
-  if (ambulanceNav) ambulanceNav.addEventListener("click", renderAmbulances);
+  const ambSearch = document.getElementById("ambulanceSearch");
+  const ambFilter = document.getElementById("ambulanceStatusFilter");
+  if (ambSearch) ambSearch.addEventListener("keyup", loadAmbulances);
+  if (ambFilter) ambFilter.addEventListener("change", loadAmbulances);
 
-  let reviewsNav = document.getElementById("nav-reviewsSection");
-  if (reviewsNav) {
-    reviewsNav.addEventListener("click", function () {
-      renderReviews();
-      renderMeetings();
+  const ambTbody = document.getElementById("ambulanceTableBody");
+  if (ambTbody) {
+    ambTbody.addEventListener("click", function (e) {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.classList.contains("advance-ambulance")) {
+        advanceAmbulanceById(Number(btn.dataset.id));
+      } else if (btn.classList.contains("cancel-ambulance")) {
+        confirmCancelAmbulance(Number(btn.dataset.id), btn.dataset.label || "Ambulance #" + btn.dataset.id);
+      }
+    });
+  }
+
+  const revSearch = document.getElementById("reviewSearch");
+  const revFilter = document.getElementById("reviewRatingFilter");
+  if (revSearch) revSearch.addEventListener("keyup", loadReviews);
+  if (revFilter) revFilter.addEventListener("change", loadReviews);
+
+  const revTbody = document.getElementById("reviewTableBody");
+  if (revTbody) {
+    revTbody.addEventListener("click", function (e) {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.classList.contains("mark-review")) {
+        markReviewById(Number(btn.dataset.id));
+      } else if (btn.classList.contains("discuss-review")) {
+        prefillMeetingFromReview(btn.dataset.doctor, btn.dataset.code, btn.dataset.patient, btn.dataset.comment);
+      }
+    });
+  }
+
+  const mtgTbody = document.getElementById("meetingTableBody");
+  if (mtgTbody) {
+    mtgTbody.addEventListener("click", function (e) {
+      const btn = e.target.closest("button.delete-meeting");
+      if (!btn) return;
+      confirmDeleteMeeting(Number(btn.dataset.id), btn.dataset.label || "Meeting #" + btn.dataset.id, btn.closest("tr"));
     });
   }
 });
